@@ -1,0 +1,55 @@
+/* Panels are motorway signs: blue plate, white inner border, highway lettering. One look in light and dark. */
+:root { color-scheme: dark; --sign: #164a9c; --deep: #0f3676; --ink: #fff; --bay: #ffcf33; --red: #d8402f;
+  --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px); }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: var(--sign); color: var(--ink); font: 16px/1.4 Overpass, "Arial Narrow", Arial, sans-serif; }
+h1, h2, p, ul, ol { margin: 0; padding: 0; } ul, ol { list-style: none; }
+b, #clock, #kmh { font-variant-numeric: tabular-nums; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.sign { background: var(--sign); border-radius: 12px; padding: 12px 18px; box-shadow: inset 0 0 0 3px var(--sign), inset 0 0 0 5px #fff, 0 4px 0 rgba(20, 18, 44, .35); }
+button { font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; color: var(--ink); background: var(--deep); border: 0; border-radius: 8px; min-height: 44px; padding: 10px 18px; cursor: pointer; touch-action: manipulation; }
+button:hover { background: #0b2a5e; } :focus-visible { outline: 3px solid var(--bay); outline-offset: 2px; }
+.go { background: var(--bay); color: #1d1a2e; } .go:hover { background: #ffdc68; }
+svg { fill: rgba(255, 255, 255, .25); } svg.on { fill: var(--bay); }
+
+#menu { position: fixed; inset: 0; overflow-y: auto; }
+#menu header { width: fit-content; max-width: calc(100% - 32px); margin: calc(20px + var(--t)) 0 0 max(16px, 4vw); padding: 20px 28px 18px; }
+h1 { font-size: clamp(36px, 6vw, 52px); font-weight: 800; line-height: 1.05; }
+#menu section { margin-top: clamp(190px, 34vh, 420px); min-height: 50vh; background: var(--sign); padding: 24px max(16px, 4vw) calc(28px + var(--b)); border-top: 5px solid #fff; }
+#jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; max-width: 1240px; margin: auto; }
+#jobs button { display: grid; width: 100%; height: 100%; padding: 0 0 10px; text-align: left; overflow: hidden; font-weight: 400; font-size: 15px; }
+#jobs canvas { width: 100%; height: auto; display: block; margin-bottom: 10px; }
+.kept { color: var(--bay); font-weight: 600; } #kept { text-align: center; }
+#jobs strong { font-size: 19px; font-weight: 800; } #jobs button > :not(canvas) { padding-inline: 14px; }
+.row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; min-height: 24px; } .stars svg { width: 22px; vertical-align: middle; }
+#keys { display: flex; flex-wrap: wrap; gap: 10px 24px; max-width: 1240px; margin: 24px auto 0; }
+kbd { font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; display: inline-block; background: #fff; color: #14264a; border-radius: 5px; padding: 6px 8px 4px; margin-right: 3px; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; } #hud button { pointer-events: auto; }
+#info { position: absolute; left: calc(12px + var(--l)); top: calc(12px + var(--t)); display: grid; } #info strong { font-size: 18px; } #clock { font-size: 22px; } #clock.late { color: var(--bay); }
+#stop { position: absolute; right: calc(12px + var(--r)); top: calc(12px + var(--t)); }
+#dash { position: absolute; left: calc(12px + var(--l)); bottom: calc(12px + var(--b)); display: flex; gap: 18px; align-items: center; }
+#gear { font-size: 24px; font-weight: 800; background: #fff; color: var(--sign); border-radius: 6px; width: 38px; text-align: center; padding-top: 3px; } #kmh { font-size: 30px; line-height: 1; display: inline-block; min-width: 1.2em; text-align: right; }
+#truck { width: 110px; } #truck > span { display: flex; justify-content: space-between; } #truck i { display: block; height: 8px; border-radius: 4px; background: var(--deep); overflow: hidden; } #truck i i { background: #fff; }
+#brief { position: absolute; top: calc(12px + var(--t)); left: 50%; translate: -50%; width: max-content; max-width: min(460px, calc(100% - 420px)); }
+#tip { position: absolute; left: 50%; bottom: calc(100px + var(--b)); translate: -50%; width: max-content; max-width: calc(100% - 32px); background: var(--bay); color: #1d1a2e; font-weight: 600; font-size: 18px; padding: 9px 18px 7px; border-radius: 8px; }
+#arrow { position: absolute; left: -24px; top: -24px; width: 48px; text-align: center; font-weight: 800; text-shadow: 0 0 4px #14122c, 0 0 4px #14122c; } #arrow svg { width: 40px; display: block; margin: auto; fill: var(--bay); stroke: #1d1a2e; stroke-width: 1.5; }
+
+#pads { display: none; }
+@media (pointer: coarse) {
+  #pads { display: block; } #keys { display: none; } #pads > * { position: fixed; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #wheel { width: 138px; height: 138px; left: calc(14px + var(--l)); bottom: calc(18px + var(--b)); opacity: .88; } #wheel svg { width: 100%; }
+  #gas, #brake { width: 82px; padding: 8px; font-size: 15px; bottom: calc(18px + var(--b)); box-shadow: inset 0 0 0 2px #fff; } #gas { height: 128px; right: calc(14px + var(--r)); background: var(--sign); } #brake { height: 96px; right: calc(106px + var(--r)); background: var(--red); }
+  #honk { right: calc(14px + var(--r)); bottom: calc(158px + var(--b)); width: 82px; box-shadow: inset 0 0 0 2px #fff; } .down { filter: brightness(1.35); }
+  #hitch { right: calc(106px + var(--r)); bottom: calc(126px + var(--b)); width: 82px; padding: 8px; font-size: 15px; box-shadow: inset 0 0 0 2px #fff; }
+  #dash { bottom: auto; top: calc(92px + var(--t)); gap: 12px; padding: 10px 14px; } #truck { width: 84px; } #tip { bottom: calc(222px + var(--b)); }
+}
+@media (max-width: 760px) { #brief { top: calc(92px + var(--t)); max-width: calc(100% - 24px); } }
+@media (max-width: 480px) { #info { max-width: calc(100% - 118px); } #info strong { font-size: 15px; line-height: 1.25; } }
+@media (max-width: 760px) and (pointer: coarse) { #brief { top: calc(164px + var(--t)); } }
+
+.veil { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(20, 18, 44, .45); overflow: auto; }
+.veil > div { width: min(360px, 100%); display: grid; gap: 10px; padding: 26px; } h2 { font-size: 34px; line-height: 1.1; font-weight: 800; text-align: center; }
+#stars { display: flex; justify-content: center; gap: 6px; } #stars svg { width: 60px; } #detail li { display: flex; gap: 10px; align-items: center; padding: 6px 0; } #detail svg { width: 20px; flex: none; } #detail b { margin-left: auto; }

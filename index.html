@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Back it in</title>
+<meta name="claude:search" content="A top-down 2D truck driving and parking game. The player drives a box truck or a tractor with a trailer or a port tug through thirteen jobs, couples and uncouples trailers, reverses into loading docks, avoids cones and traffic, and earns up to three stars per job. Sunny freight yards a night level and ro-ro ships to discharge and load with saved progress, with road-sign style panels. Also known as a truck parking simulator or trailer reversing game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23164a9c'/><rect x='3' y='11' width='17' height='11' fill='%23fff'/><path d='M21 13h5l3 4v5h-8z' fill='%23ff4a36'/><circle cx='9' cy='23' r='3'/><circle cx='24' cy='23' r='3'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+
+<div id="hud" hidden>
+  <div class="sign" id="info"><strong id="job"></strong><span id="time"><b id="clock">0:00</b> <span id="par"></span></span></div>
+  <button id="stop" class="sign">Pause</button>
+  <div class="sign" id="dash">
+    <span id="gear">N</span><span id="speed"><b id="kmh">0</b> km/h</span>
+    <span id="truck"><span>Truck <b id="cond">100%</b></span><i><i id="health"></i></i></span>
+  </div>
+  <p id="brief" class="sign"></p>
+  <p id="tip" role="status" hidden></p>
+  <div id="arrow" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l19 7-19 7 5-7z"/></svg><span></span></div>
+</div>
+
+<div id="pads" hidden>
+  <div id="wheel" role="img" aria-label="Steering wheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1d1f27" stroke-width="13"/><path d="M50 50V88M50 50L14 40M50 50l36-10" stroke="#1d1f27" stroke-width="10"/><circle cx="50" cy="50" r="13" fill="#d8402f"/><path d="M50 3v10" stroke="#fff" stroke-width="5"/></svg></div>
+  <button id="honk">Horn</button><button id="hitch">Trailer</button><button id="brake">Brake, reverse</button><button id="gas">Drive</button>
+</div>
+
+<main id="menu">
+  <header class="sign"><h1>Back it in</h1><p>Drive the truck, mind the trailer, park it in the yellow bay.</p></header>
+  <section>
+    <ol id="jobs"></ol>
+    <ul id="keys">
+      <li><kbd>W</kbd><kbd>S</kbd> or <kbd>↑</kbd><kbd>↓</kbd> drive, brake and reverse</li><li><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> steer</li><li><kbd>Space</kbd> handbrake</li>
+      <li><kbd>T</kbd> couple or uncouple the trailer</li><li><kbd>H</kbd> horn</li><li><kbd>G</kbd> reversing lines</li><li><kbd>R</kbd> restart</li><li><kbd>+</kbd><kbd>-</kbd> zoom</li><li><kbd>M</kbd> sound</li><li><kbd>Esc</kbd> pause</li>
+    </ul>
+  </section>
+</main>
+
+<div id="pause" class="veil" role="dialog" aria-label="Paused" hidden><div class="sign"><h2>Paused</h2><p id="kept" hidden></p><button id="resume" class="go">Resume</button><button id="retry">Restart job</button><button id="over" hidden></button><button id="guide"></button><button id="mute"></button><button id="quit">All jobs</button></div></div>
+<div id="result" class="veil" role="dialog" aria-label="Result" hidden><div class="sign"><h2 id="verdict"></h2><div id="stars" role="img"></div><ul id="detail"></ul><button id="next" class="go">Next job</button><button id="again">Try again</button><button id="list">All jobs</button></div></div>
+
+<script src="js/sim.js"></script><script src="js/levels.js"></script><script src="js/render.js"></script><script src="js/sound.js"></script><script src="js/game.js"></script>
+</body>
+</html>
