@@ -6,7 +6,9 @@
 //   loose     [x, y, heading] of the trailer's kingpin: the tractor starts uncoupled and has to fetch it
 //   drop      true = the job ends with the trailer uncoupled in the bay and the tractor clear of it
 //   loads     several trailers to deliver in turn: { from: [x, y, heading] of the kingpin, bay, colour }
+//   bot       { loads } for the helper tug, which works alongside you (helper.js)
 //   collect   n = road trucks fetch a delivered trailer once n newer ones are due, which frees its bay
+//   supply    n = only the next n trailers of the 'Load' phase stand on the quay, more arrive as they are taken
 //   containers [x, y, w, h, colour, height]    solids [x, y, w, h] block the way but are not drawn
 //   quay, ship  port maps: the quay ends at x = quay and the sea begins; ship names the vessel (drawn in render.js)
 //   deck      length of the ship's cargo deck, 48 if left out; narrowBow = lanes 1 and 7 are one trailer shorter
@@ -22,6 +24,21 @@ const Levels = (() => {
   const aboard = [1, 2, 6, 7].flatMap(lane => Array.from({ length: lane === 1 || lane === 7 ? 7 : 8 }, (_, i) => ({ lane, place: 8 - i, colour: COLOURS[(lane * 3 + i * 2) % 7] })));
   const OFF = [2, 6, 1, 7], ON = [4, 3, 5]; // lanes to discharge (stern trailer of each), then lanes to load (place 1)
   const goesOff = c => c.place === 8 && OFF.includes(c.lane);
+
+  // Ship jobs are shared: you work lanes 1 to 4, the helper tug (helper.js) lanes 5 to 7. Each side has its own places on the quay.
+  // `order` is the lane of every trailer in the combined list. Saved games rely on it, so only add to its end.
+  const TINT = [WHITE, YEL, TEAL, RED, BLUE, BRICK, SLATE];
+  const QUAY = { you: { bays: [16, 21.2], from: [[60, 50, UP], [66, 50, UP], [72, 50, UP]] }, bot: { bays: [26.4, 31.6], from: [[38, 42, LEFT], [38, 47, LEFT]] } };
+  const share = list => {
+    const side = (mine, q) => {
+      let off = 0, on = 0;
+      return list.filter(c => mine === c.lane < 5).map(c => c.off
+        ? { phase: 'Discharge', from: [placeX(c.place) - 5, laneY(c.lane), LEFT], colour: c.colour, bay: { x: 26, y: q.bays[off++ % 2], len: 14.4, wid: 4.2, a: LEFT } }
+        : { phase: 'Load', from: q.from[on % q.from.length], colour: TINT[on++ % 7], bay: { x: placeX(c.place) - .2, y: laneY(c.lane), len: 14.4, wid: 3.9, a: LEFT } });
+    };
+    return { loads: side(true, QUAY.you), bot: { loads: side(false, QUAY.bot) }, order: list.map(c => c.lane) };
+  };
+  const offAt = place => OFF.map(lane => aboard.find(c => c.lane === lane && c.place === place)).filter(Boolean).map(c => ({ ...c, off: true }));
 
   const levels = [
     {
@@ -144,30 +161,26 @@ const Levels = (() => {
       solids: [[56, 0, 16, 26], [56, 38, 16, 26], [72, 0, 48, 18], [72, 46, 48, 18], [120, 0, 32, 64]],
     },
     {
-      name: 'Turnaround', rig: 'tug', par: 1020, W: 260, H: 64, quay: 80, ship: 'BALTIC TERN', deck: 132, narrowBow: true,
-      brief: 'Discharge first: bring the stern trailer of lanes 2, 6, 1 and 7 to the quay. Then load lanes 4, 3 and 5, right up at the bow.',
-      start: [60, 32, LEFT],
-      loads: [
-        ...OFF.map((lane, i) => ({ phase: 'Discharge', from: [placeX(8) - 5, laneY(lane), LEFT], colour: aboard.find(c => c.lane === lane && c.place === 8).colour, bay: { x: 26, y: 16 + i * 5.2, len: 14.4, wid: 4.2, a: LEFT } })),
-        ...ON.map((lane, i) => ({ phase: 'Load', from: [60 - i * 6, 50, UP], colour: [WHITE, YEL, TEAL][i], bay: { x: placeX(1) - .2, y: laneY(lane), len: 14.4, wid: 3.9, a: LEFT } })),
-      ],
-      paint: [...paint(48, 55, 3, 6, 14, 4.2, UP), ...OFF.map((_, i) => ({ x: 26, y: 16 + i * 5.2, len: 14.4, wid: 4.2, a: LEFT }))],
+      name: 'Turnaround', rig: 'tug', par: 600, W: 260, H: 64, quay: 80, ship: 'BALTIC TERN', deck: 132, narrowBow: true,
+      brief: 'You work lanes 1 to 4: two trailers off, then two on, right up at the bow. The blue helper tug does lanes 5 to 7.',
+      start: [60, 27, LEFT],
+      ...share([...offAt(8), ...ON.map(lane => ({ lane, place: 1 }))]),
+      paint: [...paint(60, 55, 3, 6, 14, 4.2, UP), ...[42, 47].map(y => ({ x: 43, y, len: 14, wid: 4.2, a: LEFT })), ...OFF.map((_, i) => ({ x: 26, y: 16 + i * 5.2, len: 14.4, wid: 4.2, a: LEFT }))],
       buildings: [[3, 0, 44, 9, 9, BRICK, 'TERMINAL 5']],
       containers: [[4, 58, 12, 2.5, BLUE, 5], [4, 55, 12, 2.5, RED, 2.6], [18, 58, 12, 2.5, TEAL, 5], [64, 2, 12, 2.5, YEL, 5], [64, 5, 12, 2.5, BLUE, 2.6]],
       parked: [...aboard.filter(c => !goesOff(c)).map(c => ['tug', placeX(c.place), laneY(c.lane), LEFT, c.colour]), ['car', 4, 46, UP, WHITE], ['car', 7.500, 46, UP, RED]],
       solids: [[80, 0, 16, 26], [80, 38, 16, 26], [96, 0, 132, 18], [96, 46, 132, 18], [228, 0, 32, 64], [214.8, 18, 13.2, 4], [214.8, 42, 13.2, 4]],
     },
   ];
-  // The same ship, but every trailer comes off: stern first, inner lanes before outer ones.
+  // The same ship, emptied and filled again. Off: stern first, inner lanes before outer ones. On: bow first, middle lane last.
   const turn = levels.at(-1);
   levels.push({
-    ...turn, name: 'Full discharge', par: 5400, collect: OFF.length,
-    brief: 'Take all 30 trailers off, stern first, then load lanes 4, 3 and 5. Progress is saved after every trailer.',
-    loads: [
-      ...[8, 7, 6, 5, 4, 3, 2, 1].flatMap(place => OFF.map(lane => aboard.find(c => c.lane === lane && c.place === place)).filter(Boolean))
-        .map((c, i) => ({ phase: 'Discharge', from: [placeX(c.place) - 5, laneY(c.lane), LEFT], colour: c.colour, bay: turn.loads[i % OFF.length].bay })),
-      ...turn.loads.slice(OFF.length),
-    ],
+    ...turn, name: 'Full turnaround', par: 8100, collect: 2, supply: 3,
+    brief: 'Empty the ship, then fill it. You work lanes 1 to 4, the blue helper tug lanes 5 to 7. Progress is saved after every trailer.',
+    ...share([
+      ...[8, 7, 6, 5, 4, 3, 2, 1].flatMap(offAt),
+      ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap(place => (place === 1 ? [...ON, 2, 6] : [1, 7, 2, 6, 3, 5, 4]).map(lane => ({ lane, place }))),
+    ]),
     parked: turn.parked.filter(p => p[0] === 'car'),
   });
   for (const L of levels) if (L.loads) Object.assign(L, { loose: L.loads[0].from, bay: L.loads[0].bay, drop: true });
@@ -180,19 +193,25 @@ const standing = (S, kind, x, y, a, colour) => {
   return { kind, colour, box: S.obb(x + Math.cos(a) * off, y + Math.sin(a) * off, half, S.RIGS[kind].w / 2, a) };
 };
 
+const remove = (world, p) => { world.parked = world.parked.filter(q => q !== p); world.solids = world.solids.filter(b => b !== p.box); };
+
 // The dropped trailer becomes part of the scenery and load i becomes the one to fetch. Returns the level with its new bay.
 const nextLoad = (S, L, world, t, i) => {
   const left = { ...standing(S, L.rig, t.loose.x, t.loose.y, t.loose.ta, L.loads[i - 1].colour), done: i - 1 }, wait = world.parked.find(p => p.load === i);
-  world.parked = [...world.parked.filter(p => p !== wait), left];
-  world.solids = [...world.solids.filter(b => b !== wait.box), left.box];
+  remove(world, wait); world.parked.push(left); world.solids.push(left.box);
+  if (L.loads[i - 1].phase === 'Load') { // the tractor is aboard, so the quay can change out of sight
+    const add = p => { world.parked.push(p); world.solids.push(p.box); }, j = i + L.supply - 1, d = L.loads[j];
+    if (d) add({ ...standing(S, L.rig, ...d.from, d.colour), load: j }); // j is NaN without supply
+    if (L.collect) world.parked.filter(p => L.loads[p.done]?.phase === 'Discharge').forEach(p => remove(world, p));
+  }
   const [x, y, ta] = L.loads[i].from; t.loose = { x, y, ta };
   return { ...L, bay: L.loads[i].bay };
 };
 
 // Called when trailer i is coupled, far from the quay: the trailer that stood in its bay has been collected.
 const collect = (L, world, i) => {
-  const gone = L.collect && world.parked.find(p => p.done === i - L.collect); if (!gone) return;
-  world.parked = world.parked.filter(p => p !== gone); world.solids = world.solids.filter(b => b !== gone.box);
+  const gone = L.collect && L.loads[i].phase === 'Discharge' && world.parked.find(p => p.done === i - L.collect);
+  if (gone) remove(world, gone);
 };
 
 // Turns a level into collision boxes. `cones` are separate because they get knocked over, not hit.
@@ -207,7 +226,8 @@ const buildLevel = (L, S) => {
     return { kind, colour, box: S.obb(x, y, l / 2, w / 2, a) };
   });
   // Trailers waiting for their turn stand in the way like any other parked vehicle.
-  (L.loads || []).forEach((d, i) => { if (i) parked.push({ ...standing(S, L.rig, ...d.from, d.colour), load: i }); });
+  const first = (L.loads || []).findIndex(d => d.phase === 'Load');
+  (L.loads || []).forEach((d, i) => { if (i && !(L.supply && i >= first + L.supply)) parked.push({ ...standing(S, L.rig, ...d.from, d.colour), load: i }); });
   const solids = [
     ...(L.solids || []).map(b => S.rect(...b)),
     ...(L.containers || []).map(b => S.rect(b[0], b[1], b[2], b[3])),
@@ -218,4 +238,4 @@ const buildLevel = (L, S) => {
   ];
   return { parked, solids, cones: (L.cones || []).map(([x, y]) => ({ x, y, box: S.obb(x, y, 0.25, 0.25), hit: 0, vx: 0, vy: 0, a: 0 })) };
 };
-if (typeof module !== 'undefined') module.exports = { Levels, buildLevel, nextLoad, collect };
+if (typeof module !== 'undefined') module.exports = { Levels, buildLevel, nextLoad, collect, standing, remove };

@@ -53,8 +53,15 @@
       if (tb.some(o => S.hit(o, b))) c.v = 0; else { c.s = s; c.box = b; }
     }
   }
+  const moving = () => [...g.cars.map(c => c.box), ...(g.bot?.boxes || [])];
+  function moveBot(dt) {
+    const n = g.bot.n; g.bot.step(dt, S.bodies(g.t), g.t.x, g.t.y);
+    if (g.bot.n !== n) { mate(); if (save.run[g.i]?.bot !== undefined) { save.run[g.i].bot = g.bot.n; store(); } }
+  }
+  const mate = () => { $('mate').textContent = g.bot ? `Helper: ${g.bot.n} of ${g.bot.total}` : ''; };
   function horn() {
     Sound.horn(); if (!g) return;
+    if (g.bot && Math.hypot(g.bot.x - g.t.x, g.bot.y - g.t.y) < 30) g.bot.back = 2.5;
     for (const c of g.cars) if (c.v < 1 && Math.hypot(c.box.x - g.t.x, c.box.y - g.t.y) < 22 && S.bodies(g.t).some(b => S.hit(b, carBox(c.path, c.s + 2.5, 1.2)))) c.back = 2.5;
   }
 
@@ -71,36 +78,44 @@
     if (!S.canCouple(t)) return say(Math.abs(t.v) > .5 ? 'Stop before you couple' : 'Too far off. Back under the trailer to the marker');
     const old = { ta: t.ta, loose: t.loose }; t.v = 0; S.couple(t);
     const b = S.bodies(t)[1];
-    if (!S.inWorld(b, g.L.W, g.L.H) || g.world.solids.some(o => S.hit(b, o)) || g.cars.some(c => S.hit(b, c.box))) { Object.assign(t, old); return say('No room to couple at this angle'); }
+    if (!S.inWorld(b, g.L.W, g.L.H) || g.world.solids.some(o => S.hit(b, o)) || moving().some(o => S.hit(b, o))) { Object.assign(t, old); return say('No room to couple at this angle'); }
     collect(g.L, g.world, g.load); Sound.clunk(); say('Trailer coupled');
   }
 
   // Port jobs: one trailer is in place, bring on the next.
-  const title = () => { $('job').textContent = `${g.i + 1}. ${g.L.name}${g.L.loads ? `, ${phaseCount()}` : ''}`; };
-  const phaseCount = () => { // "2 of 3", or "discharge 2 of 4" when a job has phases
+  const title = () => { $('job').textContent = `${g.i + 1}. ${g.L.loads?.[0].phase ? '' : g.L.name}${g.L.loads ? (g.L.loads[0].phase ? '' : ', ') + phaseCount() : ''}`; };
+  const phaseCount = () => { // "2 of 3", or "Discharge 2 of 4" when a job has phases
     const { loads } = g.L, ph = loads[g.load].phase, same = loads.filter(d => d.phase === ph);
-    return `${ph ? ph.toLowerCase() + ' ' : ''}${same.indexOf(loads[g.load]) + 1} of ${same.length}`;
+    return `${ph ? ph + ' ' : ''}${same.indexOf(loads[g.load]) + 1} of ${same.length}`;
   };
   function loaded(quiet) {
     g.drops.push({ ...g.t.loose }); g.load++; g.L = nextLoad(S, g.L, g.world, g.t, g.load); g.colour = g.L.loads[g.load].colour;
     g.st = S.parkState(g.t, g.L.bay); g.hold = 0; title();
     if (!quiet) {
       g.dmg = Math.max(0, g.dmg - 25); // a quick repair with every delivery
-      const { x, y, a } = g.t; save.run[g.i] = { of: g.L.loads.length, drops: g.drops, t: { x, y, a, ta: a }, time: g.time, dmg: g.dmg, hits: g.hits, cones: g.cones }; store();
+      const { x, y, a } = g.t; save.run[g.i] = { of: g.L.loads.length, drops: g.drops, t: { x, y, a, ta: a }, time: g.time, dmg: g.dmg, hits: g.hits, cones: g.cones, bot: g.bot?.n }; store();
       Sound.win(); const was = g.L.loads[g.load - 1].phase, now = g.L.loads[g.load].phase; g.note = was !== now ? 'Discharge complete. Now load the ship' : was === 'Discharge' ? 'On the quay. Back to the ship for the next one' : 'Trailer loaded. Drive back for the next one'; g.noteT = 4; }
   }
 
   const replay = drops => { for (const p of drops) { collect(g.L, g.world, g.load); g.t.loose = { ...p }; loaded(true); } };
-  const saved = i => { const r = save.run[i], n = Levels[i].loads?.length; return r && r.of === n && r.drops.length < n ? r : null; };
+  const saved = i => {
+    const L = Levels[i], n = L.loads?.length; let r = save.run[i]; if (!r || !n) return null;
+    if (L.bot && r.bot === undefined) { // from before the helper tug: share out what was done, and set off from the start
+      const mine = L.order.slice(0, r.drops.length).filter(lane => lane < 5).length, [x, y, a] = L.start;
+      r = { ...r, bot: r.drops.length - mine, t: { x, y, a, ta: a }, drops: L.loads.slice(0, mine).map(d => ({ x: d.bay.x - 5, y: d.bay.y, ta: d.bay.a })) };
+    }
+    return r.drops.length < n ? { ...r, of: n } : null;
+  };
 
   // ---- one run of a level
-  function begin(i, clean) { // carries on from the last delivered trailer unless clean
+  function begin(i, clean, state) { // carries on from the last delivered trailer unless clean
     const L = Levels[i], t = S.spawn(L);
     g = { i, L, t, world: buildLevel(L, S), cars: makeCars(L, t), time: 0, dmg: 0, hits: 0, cones: 0, hold: 0, st: null, marks: [], puffs: [], load: 0, drops: [], colour: L.loads?.[0].colour, cool: 0, moved: false };
     cam.x = L.bay.x; cam.y = L.bay.y; // glide from the bay to the truck
     mode = 'play'; keys.clear(); show(null); $('hud').hidden = false; $('pads').hidden = false; $('hitch').hidden = !hitchable();
-    const r = !clean && saved(i);
+    const r = state || (!clean && saved(i));
     if (r) { replay(r.drops); Object.assign(t, r.t); g.time = r.time; g.dmg = r.dmg; g.hits = r.hits; g.cones = r.cones; g.note = `Carrying on. ${r.drops.length} of ${r.of} trailers done`; g.noteT = 4; }
+    g.bot = L.bot ? makeHelper(S, { standing, remove }, g.L, g.world, r?.bot || 0) : null; mate();
     title(); if (L.ship) Sound.ship(); $('brief').textContent = L.brief; $('brief').hidden = false; hud(true);
   }
 
@@ -136,7 +151,7 @@
     const now = Math.abs(S.wrap(t.a - t.ta)); t.jack = now > S.JACKKNIFE && now > bend;
     const B = t.loose ? [S.bodies(t)[0]] : S.bodies(t); // a loose trailer stands still
     if (t.jack) { Object.assign(t, old); t.v = 0; g.jackT = 1.5; }
-    else if (S.hitsOwnTrailer(t) || B.some(b => !S.inWorld(b, g.L.W, g.L.H) || g.world.solids.some(o => S.hit(b, o)) || g.cars.some(c => S.hit(b, c.box)))) { Object.assign(t, old); bump(); }
+    else if (S.hitsOwnTrailer(t) || B.some(b => !S.inWorld(b, g.L.W, g.L.H) || g.world.solids.some(o => S.hit(b, o)) || moving().some(o => S.hit(b, o)))) { Object.assign(t, old); bump(); }
     g.jackT = Math.max(0, (g.jackT || 0) - dt); g.noteT = Math.max(0, (g.noteT || 0) - dt);
     for (const c of g.world.cones) {
       if (c.hit) { c.x += c.vx * dt; c.y += c.vy * dt; c.a += (Math.abs(c.vx) + Math.abs(c.vy)) * dt; c.vx *= 1 - 3 * dt; c.vy *= 1 - 3 * dt; }
@@ -170,21 +185,21 @@
   }
 
   // ---- result and records
-  const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const mmss = s => s >= 3600 ? `${Math.floor(s / 3600)}:${mmss(s % 3600).padStart(5, '0')}` : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const star = on => `<svg class="${on ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.6 7L12 17.600l-6.400 3.600 1.600-7L1.800 9.400 9 8.600z"/></svg>`;
   function finish(won) {
     if (mode !== 'play') return; mode = 'done'; g.t.v = 0; keys.clear();
     const clean = !g.hits && !g.cones, quick = g.time <= g.L.par, stars = won ? 1 + clean + quick : 0;
     if (won) {
       delete save.run[g.i]; Sound.win(); if (g.L.ship) Sound.ship(); const b = save.best[g.i];
-      save.best[g.i] = { stars: Math.max(stars, b?.stars || 0), time: Math.min(g.time, b?.time ?? 1e9) }; store();
+      save.best[g.i] = { stars: Math.max(stars, b?.stars || 0), time: b && !(g.L.bot && b.of !== g.L.loads.length) ? Math.min(g.time, b.time) : g.time, of: g.L.loads?.length }; store();
     }
     $('verdict').textContent = won ? 'Parked' : 'Truck wrecked';
     $('stars').innerHTML = won ? [1, 2, 3].map(n => star(n <= stars)).join('') : '';
     $('stars').setAttribute('aria-label', `${stars} of 3 stars`);
     const touched = [g.hits && `${g.hits} knock${g.hits > 1 ? 's' : ''}`, g.cones && `${g.cones} cone${g.cones > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
     $('detail').innerHTML = won
-      ? [['In the bay', 1, mmss(g.time)], ['No contact', clean, touched || 'Clean'], [`Under ${mmss(g.L.par)}`, quick, quick ? 'On time' : `${Math.ceil(g.time - g.L.par)} s over`]].map(r => `<li>${star(r[1])}<span>${r[0]}</span><b>${r[2]}</b></li>`).join('')
+      ? [['In the bay', 1, mmss(g.time)], ['No contact', clean, touched || 'Clean'], [`Under ${mmss(g.L.par)}`, quick, quick ? 'On time' : `${Math.ceil(g.time - g.L.par)} s over`]].map(r => `<li>${star(r[1])}<span>${r[0]}</span><b>${r[2]}</b></li>`).join('') + (g.bot ? `<li><span>Helper tug</span><b>${g.bot.n} of ${g.bot.total}</b></li>` : '')
       : '<li><span>Too many knocks. Take the turns slower and leave the trailer room.</span></li>';
     const last = g.i === Levels.length - 1; $('next').hidden = !won || last;
     setTimeout(() => { if (mode === 'done') { show('result'); (won && !last ? $('next') : $('again')).focus(); } }, won ? 500 : 900);
@@ -218,9 +233,10 @@
     for (const b of L.containers || []) { x.fillStyle = b[4]; x.fillRect(b[0], b[1], b[2], b[3]); }
     for (const b of L.buildings || []) { x.fillStyle = b[5]; x.fillRect(b[0], b[1], b[2], b[3]); }
     const put = (o, f) => { x.fillStyle = f; x.beginPath(); S.corners(o).forEach(p => x.lineTo(...p)); x.fill(); };
-    const w = buildLevel(L, S); w.parked.forEach(p => put(p.box, p.colour)); w.cones.forEach(q => put(S.obb(q.x, q.y, .5, .5), '#ff6a2b'));
+    for (const { bay: b } of [...(L.loads || [L]), ...(L.bot?.loads || [])]) put(S.obb(b.x, b.y, b.len / 2, b.wid / 2, b.a), '#ffcf33');
+    const w = buildLevel(L, S); if (L.bot) makeHelper(S, { standing, remove }, L, w); w.parked.forEach(p => put(p.box, p.colour)); w.cones.forEach(q => put(S.obb(q.x, q.y, .5, .5), '#ff6a2b'));
     x.fillStyle = '#4d7436'; for (const [a, b, r] of L.trees || []) { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }
-    for (const { bay: b } of L.loads || [L]) put(S.obb(b.x, b.y, b.len / 2, b.wid / 2, b.a), '#ffcf33'); S.bodies(S.spawn(L)).forEach((b, i) => put(b, i ? '#fff' : '#ff4a36'));
+    S.bodies(S.spawn(L)).forEach((b, i) => put(b, i ? '#fff' : '#ff4a36'));
   }
 
   let last = '';
@@ -268,7 +284,7 @@
     }
     if (mode === 'play') {
       acc += dt; while (acc > 1 / 120 && mode === 'play') { acc -= 1 / 120; step(1 / 120); }
-      moveCars(dt);
+      moveCars(dt); if (g.bot && mode === 'play') moveBot(dt);
       effects(dt); hud();
     }
     const t = g.t, b = S.bodies(t).at(t.loose ? 0 : -1), long = S.RIGS[t.rig].trailer;
@@ -329,11 +345,14 @@
   const hot = window.claude?.hot;
   const boot = d => {
     menu();
-    if (Levels[d?.i]) { begin(d.i, true); replay(d.drops || []); if (!d.t.loose) collect(g.L, g.world, g.load);
-      Object.assign(g.t, d.t, { v: 0 }); Object.assign(g, { time: d.time, dmg: d.dmg, hits: d.hits, cones: d.cones, moved: true }); g.cars = makeCars(g.L, g.t); pause(true); }
+    if (Levels[d?.i]) {
+      begin(d.i, true, d.drops && Levels[d.i].loads ? { of: 0, ...d, t: Levels[d.i].start && {} } : null);
+      if (!d.t.loose && g.L.loads) collect(g.L, g.world, g.load);
+      Object.assign(g.t, d.t, { v: 0 }); Object.assign(g, { time: d.time, dmg: d.dmg, hits: d.hits, cones: d.cones, moved: true, noteT: 0 }); g.cars = makeCars(g.L, g.t); pause(true);
+    }
     requestAnimationFrame(tick);
   };
-  hot?.snapshot?.(() => g && mode !== 'done' ? { i: g.i, t: g.t, drops: g.drops, time: g.time, dmg: g.dmg, hits: g.hits, cones: g.cones } : {});
+  hot?.snapshot?.(() => g && mode !== 'done' ? { i: g.i, t: g.t, drops: g.drops, time: g.time, dmg: g.dmg, hits: g.hits, cones: g.cones, bot: g.bot?.n } : {});
   hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
-  window.game = { get state() { return { mode, g }; }, begin, step, moveCars, hitch, keys }; // for tests and the console
+  window.game = { get state() { return { mode, g }; }, begin, step, moveCars, moveBot, hitch, keys }; // for tests and the console
 }

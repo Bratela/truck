@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Back it in</title>
-<meta name="claude:search" content="A top-down 2D truck driving and parking game. The player drives a box truck or a tractor with a trailer or a port tug through thirteen jobs, couples and uncouples trailers, reverses into loading docks, avoids cones and traffic, and earns up to three stars per job. Sunny freight yards a night level and ro-ro ships to discharge and load with saved progress, with road-sign style panels. Also known as a truck parking simulator or trailer reversing game.">
+<meta name="claude:search" content="A top-down 2D truck driving and parking game. The player drives a box truck or a tractor with a trailer or a port tug through thirteen jobs, couples and uncouples trailers, reverses into loading docks, avoids cones and traffic, and earns up to three stars per job. Sunny freight yards a night level and ro-ro ships to discharge and load alongside a computer-driven helper tug, with saved progress, with road-sign style panels. Also known as a truck parking simulator or trailer reversing game.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23164a9c'/><rect x='3' y='11' width='17' height='11' fill='%23fff'/><path d='M21 13h5l3 4v5h-8z' fill='%23ff4a36'/><circle cx='9' cy='23' r='3'/><circle cx='24' cy='23' r='3'/></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
@@ -13,7 +13,7 @@
 <canvas id="view" aria-label="Game view"></canvas>
 
 <div id="hud" hidden>
-  <div class="sign" id="info"><strong id="job"></strong><span id="time"><b id="clock">0:00</b> <span id="par"></span></span></div>
+  <div class="sign" id="info"><strong id="job"></strong><span id="time"><b id="clock">0:00</b> <span id="par"></span></span><span id="mate"></span></div>
   <button id="stop" class="sign">Pause</button>
   <div class="sign" id="dash">
     <span id="gear">N</span><span id="speed"><b id="kmh">0</b> km/h</span>
@@ -43,6 +43,6 @@
 <div id="pause" class="veil" role="dialog" aria-label="Paused" hidden><div class="sign"><h2>Paused</h2><p id="kept" hidden></p><button id="resume" class="go">Resume</button><button id="retry">Restart job</button><button id="over" hidden></button><button id="guide"></button><button id="mute"></button><button id="quit">All jobs</button></div></div>
 <div id="result" class="veil" role="dialog" aria-label="Result" hidden><div class="sign"><h2 id="verdict"></h2><div id="stars" role="img"></div><ul id="detail"></ul><button id="next" class="go">Next job</button><button id="again">Try again</button><button id="list">All jobs</button></div></div>
 
-<script src="js/sim.js"></script><script src="js/levels.js"></script><script src="js/render.js"></script><script src="js/sound.js"></script><script src="js/game.js"></script>
+<script src="js/sim.js"></script><script src="js/levels.js"></script><script src="js/helper.js"></script><script src="js/render.js"></script><script src="js/sound.js"></script><script src="js/game.js"></script>
 </body>
 </html>

@@ -47,6 +47,7 @@ kbd { font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; d
   #dash { bottom: auto; top: calc(92px + var(--t)); gap: 12px; padding: 10px 14px; } #truck { width: 84px; } #tip { bottom: calc(222px + var(--b)); }
 }
 @media (max-width: 760px) { #brief { top: calc(92px + var(--t)); max-width: calc(100% - 24px); } }
+@media (pointer: coarse) { #mate { display: none; } }
 @media (max-width: 480px) { #info { max-width: calc(100% - 118px); } #info strong { font-size: 15px; line-height: 1.25; } }
 @media (max-width: 760px) and (pointer: coarse) { #brief { top: calc(164px + var(--t)); } }
 

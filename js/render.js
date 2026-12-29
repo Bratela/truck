@@ -183,22 +183,23 @@ const Render = (() => {
   // pose: {x, y, a, ta, steer}. o: brake, reverse, noCab (a trailer parked on its own)
   function rig(r, pose, colour, load, o = {}) {
     const { x, y, a } = pose, t = r.trailer, tp = pose.loose || pose, free = !!pose.loose, nose = r.base + r.front;
-    if (!o.noCab) {
+    if (!o.noCab && o.part !== 'cab') {
       at(x, y, a, () => {
         box(-r.rear, -.5, r.rear + nose - .3, 1, '#2a2c34');
         for (const s of [-1, 1]) { wheel(0, s * 1.05); wheel(r.base, s * 1.02, pose.steer || 0); if (t) wheel(-.02, s * .72); }
-        if (t) { ctx.fillStyle = '#4a4d57'; ctx.beginPath(); ctx.arc(0, 0, .55, 0, TAU); ctx.fill(); lamps(-r.rear, r.w, free ? o : {}); }
+        if (t) { ctx.fillStyle = '#4a4d57'; ctx.beginPath(); ctx.arc(0, 0, .55, 0, TAU); ctx.fill(); lamps(-r.rear, r.w, free || o.bare ? o : {}); }
         for (const s of [-1, 1]) box(nose - .06, s * .85 - .22, .14, .44, '#fff3c4', .05);
       });
     }
-    if (t) {
+    if (t && !o.bare) {
       at(tp.x, tp.y, tp.ta, () => { for (const d of t.D > 7 ? [-1.2, 0, 1.2] : [-.6, .6]) for (const s of [-1, 1]) wheel(-t.D + d, s * 1.08); lamps(-t.D - t.rear - .08, r.w, free ? {} : o); });
       cargo(tp.x, tp.y, tp.ta, -t.D - t.rear, t.front, r.w, load);
-    } else {
+    } else if (!t) {
       at(x, y, a, () => lamps(-r.rear - .08, r.w, o));
       cargo(x, y, a, -r.rear, nose - 2.2, r.w, load);
     }
-    if (!o.noCab && r.tug) tugCabin(x, y, a, 2.3, nose, r.w, '#f0b429');
+    if (o.part === 'frame') return;
+    if (!o.noCab && r.tug) tugCabin(x, y, a, 2.3, nose, r.w, o.paint || '#f0b429');
     else if (!o.noCab) cabin(x, y, a, nose - (t ? 2.5 : 2), nose, r.w, colour);
   }
 
@@ -283,12 +284,17 @@ const Render = (() => {
       for (const p of parked) shadow(Sim.corners(p.box), p.kind === 'car' ? 1.4 : 3.9);
       for (const c of cars) shadow(Sim.corners(c.box), 1.4);
       for (const [x, y, q] of L.trees || []) { ctx.fillStyle = 'rgba(24,22,48,.28)'; ctx.beginPath(); ctx.ellipse(x + 1.9, y + 1.5, q * 1.05, q * .95, .6, 0, TAU); ctx.fill(); }
+      for (const b of g.bot?.boxes || []) shadow(Sim.corners(b), 3.6);
       if (t) for (const b of Sim.bodies(t)) shadow(Sim.corners(b), 3.6);
     }
     for (const w of L.walls || []) { const p = Sim.corners(Sim.rect(...w)); extrude(p, 0, 1.1, '#d9d4c8'); lifted(1.1, () => box(...w, '#efebe0')); }
     (L.containers || []).forEach(container);
     world.cones.forEach(cone);
+    // Without a trailer in tow the helper's frame goes under parked trailers: frame first, then trailers, then its cab.
+    const helper = part => rig(Sim.RIGS.tug, g.bot, '', g.bot.tow, { part, bare: !g.bot.tow, paint: '#3f8fdc', brake: g.bot.braking, reverse: g.bot.dir > 0 && g.bot.v > .05 });
+    if (g.bot && !g.bot.tow) helper('frame');
     parked.forEach(parkedOne);
+    if (g.bot) helper(g.bot.tow ? 'all' : 'cab');
     cars.forEach(c => car(c.box, c.colour, c.v < c.max * .5));
     if (t) {
       if (g.guide) { ctx.setLineDash([.9, .7]); for (const s of g.guide) line(.2, 'rgba(255,255,255,.75)', ...s); ctx.setLineDash([]); }
