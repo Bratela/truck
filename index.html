@@ -13,19 +13,22 @@
 <canvas id="view" aria-label="Game view"></canvas>
 
 <div id="hud" hidden>
-  <div class="sign" id="info"><strong id="job"></strong><span id="time"><b id="clock">0:00</b> <span id="par"></span></span><span id="mate"></span></div>
   <button id="stop" class="sign">Pause</button>
-  <div class="sign" id="dash">
-    <span id="gear">N</span><span id="speed"><b id="kmh">0</b> km/h</span>
-    <span id="truck"><span>Truck <b id="cond">100%</b></span><i><i id="health"></i></i></span>
+  <div id="plates">
+    <div class="sign" id="info"><strong id="job"></strong><span id="time"><b id="clock">0:00</b> <span id="par"></span></span><span id="mate"></span></div>
+    <div class="sign" id="dash">
+      <span id="gear">N</span><span id="speed"><b id="kmh">0</b> km/h</span>
+      <span id="truck"><span>Truck <b id="cond">100%</b></span><i><i id="health"></i></i></span>
+    </div>
+    <p id="brief" class="sign"></p>
   </div>
-  <p id="brief" class="sign"></p>
   <p id="tip" role="status" hidden></p>
   <div id="arrow" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l19 7-19 7 5-7z"/></svg><span></span></div>
 </div>
 
 <div id="pads" hidden>
   <div id="wheel" role="img" aria-label="Steering wheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1d1f27" stroke-width="13"/><path d="M50 50V88M50 50L14 40M50 50l36-10" stroke="#1d1f27" stroke-width="10"/><circle cx="50" cy="50" r="13" fill="#d8402f"/><path d="M50 3v10" stroke="#fff" stroke-width="5"/></svg></div>
+  <button id="zoomin" aria-label="Zoom in">+</button><button id="zoomout" aria-label="Zoom out">−</button>
   <button id="honk">Horn</button><button id="hitch">Trailer</button><button id="brake">Brake, reverse</button><button id="gas">Drive</button>
 </div>
 
@@ -43,6 +46,6 @@
 <div id="pause" class="veil" role="dialog" aria-label="Paused" hidden><div class="sign"><h2>Paused</h2><p id="kept" hidden></p><button id="resume" class="go">Resume</button><button id="retry">Restart job</button><button id="over" hidden></button><button id="guide"></button><button id="mute"></button><button id="quit">All jobs</button></div></div>
 <div id="result" class="veil" role="dialog" aria-label="Result" hidden><div class="sign"><h2 id="verdict"></h2><div id="stars" role="img"></div><ul id="detail"></ul><button id="next" class="go">Next job</button><button id="again">Try again</button><button id="list">All jobs</button></div></div>
 
-<script src="js/sim.js"></script><script src="js/levels.js"></script><script src="js/helper.js"></script><script src="js/render.js"></script><script src="js/sound.js"></script><script src="js/game.js"></script>
+<script src="js/sim.js"></script><script src="js/levels.js"></script><script src="js/helper.js"></script><script src="js/details.js"></script><script src="js/render.js"></script><script src="js/sound.js"></script><script src="js/game.js"></script>
 </body>
 </html>

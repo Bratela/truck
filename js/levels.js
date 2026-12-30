@@ -16,25 +16,27 @@
 const Levels = (() => {
   const UP = -Math.PI / 2, DOWN = Math.PI / 2, RIGHT = 0, LEFT = Math.PI;
   const RED = '#d8402f', BLUE = '#2f6fc4', WHITE = '#eceae4', YEL = '#f0b429', TEAL = '#2d8f8b', BRICK = '#b5654a', SAND = '#d8c3a0', SLATE = '#6b7486';
+  // Trailers in these colours are open and show their load (see GOODS in render.js). SLATE carries pipes and BRICK timber.
+  const BAGS = '#8a6f4d', SCRAP = '#7a4a35', COILS = '#4f6d8a', BRICKS = '#a8553c', CRATES = '#5f7d4f', GRAVEL = '#c2a14a';
   const paint = (x0, y, n, step, len, wid, a) => Array.from({ length: n }, (_, i) => ({ x: x0 + i * step, y, len, wid, a }));
 
   // The big ship: 7 lanes, 8 places each counted from the bow. Lanes 1 and 7 start at place 2 because the bow narrows.
-  const COLOURS = [WHITE, BLUE, YEL, TEAL, RED, SLATE, BRICK];
+  const COLOURS = [WHITE, SCRAP, YEL, BAGS, RED, SLATE, BRICK, TEAL, COILS, BLUE, CRATES, GRAVEL, BRICKS];
   const laneY = lane => 16 + lane * 4, placeX = place => 221 - 13 * (place - 1); // centre of the trailer
-  const aboard = [1, 2, 6, 7].flatMap(lane => Array.from({ length: lane === 1 || lane === 7 ? 7 : 8 }, (_, i) => ({ lane, place: 8 - i, colour: COLOURS[(lane * 3 + i * 2) % 7] })));
+  const aboard = [1, 2, 6, 7].flatMap(lane => Array.from({ length: lane === 1 || lane === 7 ? 7 : 8 }, (_, i) => ({ lane, place: 8 - i, colour: COLOURS[(lane * 5 + i * 3) % 13] })));
   const OFF = [2, 6, 1, 7], ON = [4, 3, 5]; // lanes to discharge (stern trailer of each), then lanes to load (place 1)
   const goesOff = c => c.place === 8 && OFF.includes(c.lane);
 
   // Ship jobs are shared: you work lanes 1 to 4, the helper tug (helper.js) lanes 5 to 7. Each side has its own places on the quay.
   // `order` is the lane of every trailer in the combined list. Saved games rely on it, so only add to its end.
-  const TINT = [WHITE, YEL, TEAL, RED, BLUE, BRICK, SLATE];
+  const TINT = [BAGS, YEL, SCRAP, WHITE, BRICK, TEAL, COILS, CRATES, RED, SLATE, GRAVEL, BLUE, BRICKS];
   const QUAY = { you: { bays: [16, 21.2], from: [[60, 50, UP], [66, 50, UP], [72, 50, UP]] }, bot: { bays: [26.4, 31.6], from: [[38, 42, LEFT], [38, 47, LEFT]] } };
   const share = list => {
     const side = (mine, q) => {
-      let off = 0, on = 0;
+      let off = 0, on = 0; const mix = mine ? 0 : 6;
       return list.filter(c => mine === c.lane < 5).map(c => c.off
         ? { phase: 'Discharge', from: [placeX(c.place) - 5, laneY(c.lane), LEFT], colour: c.colour, bay: { x: 26, y: q.bays[off++ % 2], len: 14.4, wid: 4.2, a: LEFT } }
-        : { phase: 'Load', from: q.from[on % q.from.length], colour: TINT[on++ % 7], bay: { x: placeX(c.place) - .2, y: laneY(c.lane), len: 14.4, wid: 3.9, a: LEFT } });
+        : { phase: 'Load', from: q.from[on % q.from.length], colour: TINT[(on++ + mix) % 13], bay: { x: placeX(c.place) - .2, y: laneY(c.lane), len: 14.4, wid: 3.9, a: LEFT } });
     };
     return { loads: side(true, QUAY.you), bot: { loads: side(false, QUAY.bot) }, order: list.map(c => c.lane) };
   };
@@ -76,7 +78,7 @@ const Levels = (() => {
       paint: [{ x: 34, y: 15, len: 13, wid: 4.4, a: LEFT }],
       buildings: [[24, 23, 28, 20, 8, BRICK, 'PAPER MILL'], [54, 23, 24, 20, 6, SLATE]],
       walls: [[26, 5.4, 16, 0.6], [0, 33, 24, 1]],
-      parked: [['short', 34, 15, LEFT, BLUE], ['car', 100, 10, DOWN, RED], ['car', 100, 16, DOWN, WHITE], ['car', 6, 26, UP, YEL]],
+      parked: [['short', 34, 15, LEFT, SLATE], ['car', 100, 10, DOWN, RED], ['car', 100, 16, DOWN, WHITE], ['car', 6, 26, UP, YEL]],
       cones: [[88, 40], [88, 36], [88, 32], [88, 28]], trees: [[98, 56, 3], [5, 5, 2.6], [5, 57, 2.4]],
     },
     {
@@ -85,7 +87,7 @@ const Levels = (() => {
       start: [40, 36, DOWN], bay: { x: 34, y: 15.8, len: 11.2, wid: 4.4, a: DOWN },
       paint: paint(18, 15.8, 7, 5.35, 11.2, 4.2, DOWN).filter((_, i) => i !== 3),
       buildings: [[8, 0, 54, 10, 9, SAND, 'HARBOUR FOODS']],
-      parked: [['short', 28.6, 15.2, DOWN, WHITE], ['short', 39.4, 15.2, DOWN, RED], ['short', 50.1, 15.2, DOWN, TEAL]],
+      parked: [['short', 28.6, 15.2, DOWN, WHITE], ['short', 39.4, 15.2, DOWN, RED], ['short', 50.1, 15.2, DOWN, BAGS]],
       trees: [[5, 52, 3], [65, 52, 2.6], [65, 5, 2.2]],
     },
     {
@@ -108,7 +110,7 @@ const Levels = (() => {
       start: [18, 38, RIGHT], bay: { x: 42, y: 15.4, len: 14.2, wid: 4.4, a: DOWN },
       paint: paint(20.6, 15.4, 9, 5.35, 14.2, 4.2, DOWN).filter((_, i) => i !== 4),
       buildings: [[8, 0, 68, 8, 9, SLATE, 'CENTRAL FREIGHT']],
-      parked: [['long', 25.95, 14.8, DOWN, WHITE], ['long', 36.65, 14.8, DOWN, BLUE], ['long', 47.35, 14.8, DOWN, YEL], ['long', 58, 14.8, DOWN, TEAL]],
+      parked: [['long', 25.95, 14.8, DOWN, WHITE], ['long', 36.65, 14.8, DOWN, BLUE], ['long', 47.35, 14.8, DOWN, CRATES], ['long', 58, 14.8, DOWN, TEAL]],
       walls: [[70, 28, 1, 14]], trees: [[4, 4, 2.4], [79, 47, 2.8], [80, 12, 2.4]],
     },
     {
@@ -132,7 +134,7 @@ const Levels = (() => {
       start: [12, 44, RIGHT], loose: [62.1, 18.8, DOWN], bay: { x: 30, y: 15.8, len: 11.2, wid: 4.4, a: DOWN },
       paint: paint(19.3, 15.8, 10, 5.35, 11.2, 4.2, DOWN).filter((_, i) => i !== 2),
       buildings: [[8, 0, 68, 10, 9, BRICK, 'EASTGATE PARCELS']],
-      parked: [['short', 24.65, 15.2, DOWN, BLUE], ['short', 35.35, 15.2, DOWN, YEL], ['short', 56.75, 15.2, DOWN, TEAL]],
+      parked: [['short', 24.65, 15.2, DOWN, BLUE], ['short', 35.35, 15.2, DOWN, YEL], ['short', 56.75, 15.2, DOWN, BRICKS]],
       trees: [[5, 51, 2.6], [79, 51, 3], [80, 5, 2.4]],
     },
     {
@@ -141,7 +143,7 @@ const Levels = (() => {
       start: [14, 48, RIGHT], loose: [78, 40, LEFT], bay: { x: 38, y: 15.4, len: 14.2, wid: 4.4, a: DOWN },
       paint: paint(16.6, 15.4, 12, 5.35, 14.2, 4.2, DOWN).filter((_, i) => i !== 4),
       buildings: [[10, 0, 74, 8, 9, TEAL, 'RIVERSIDE DEPOT']],
-      parked: [['long', 21.95, 14.8, DOWN, WHITE], ['long', 32.65, 14.8, DOWN, RED], ['long', 43.35, 14.8, DOWN, BLUE], ['long', 54.05, 14.8, DOWN, YEL]],
+      parked: [['long', 21.95, 14.8, DOWN, WHITE], ['long', 32.65, 14.8, DOWN, RED], ['long', 43.35, 14.8, DOWN, BLUE], ['long', 54.05, 14.8, DOWN, COILS]],
       trees: [[5, 5, 2.6], [94, 54, 3], [93, 8, 2.8]],
     },
     {
@@ -149,14 +151,14 @@ const Levels = (() => {
       brief: 'Reverse three trailers up the ramp into their lanes and uncouple. The tug driver faces backwards in reverse, so steering swaps too.',
       start: [30, 20, LEFT],
       loads: [
-        { from: [24, 50, UP], colour: '#eceae4', bay: { x: 112.4, y: 28, len: 14.4, wid: 3.9, a: LEFT } },
+        { from: [24, 50, UP], colour: SCRAP, bay: { x: 112.4, y: 28, len: 14.4, wid: 3.9, a: LEFT } },
         { from: [18, 50, UP], colour: TEAL, bay: { x: 112.4, y: 36, len: 14.4, wid: 3.9, a: LEFT } },
         { from: [12, 50, UP], colour: BRICK, bay: { x: 112.4, y: 32, len: 14.4, wid: 3.9, a: LEFT } },
       ],
       paint: paint(12, 55, 3, 6, 14, 4.2, UP),
       buildings: [[3, 0, 34, 9, 9, SAND, 'TERMINAL 3']],
       containers: [[34, 58, 12, 2.5, RED, 5], [34, 55, 12, 2.5, BLUE, 2.6], [40, 2, 12, 2.5, YEL, 5], [40, 5, 12, 2.5, TEAL, 2.6]],
-      parked: [['long', 113, 20, LEFT, BLUE], ['long', 113, 24, LEFT, YEL], ['long', 113, 40, LEFT, WHITE], ['long', 113, 44, LEFT, RED],
+      parked: [['long', 113, 20, LEFT, BLUE], ['long', 113, 24, LEFT, BAGS], ['long', 113, 40, LEFT, COILS], ['long', 113, 44, LEFT, RED],
         ['car', 101, 19.6, LEFT, WHITE], ['car', 95.5, 19.6, LEFT, TEAL], ['car', 101, 44.4, LEFT, SLATE], ['car', 95.5, 44.4, LEFT, YEL], ['car', 4, 14, DOWN, WHITE]],
       solids: [[56, 0, 16, 26], [56, 38, 16, 26], [72, 0, 48, 18], [72, 46, 48, 18], [120, 0, 32, 64]],
     },

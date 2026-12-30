@@ -28,6 +28,7 @@ h1 { font-size: clamp(36px, 6vw, 52px); font-weight: 800; line-height: 1.05; }
 kbd { font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; display: inline-block; background: #fff; color: #14264a; border-radius: 5px; padding: 6px 8px 4px; margin-right: 3px; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; } #hud button { pointer-events: auto; }
+#plates { display: contents; }
 #info { position: absolute; left: calc(12px + var(--l)); top: calc(12px + var(--t)); display: grid; } #info strong { font-size: 18px; } #clock { font-size: 22px; } #clock.late { color: var(--bay); }
 #stop { position: absolute; right: calc(12px + var(--r)); top: calc(12px + var(--t)); }
 #dash { position: absolute; left: calc(12px + var(--l)); bottom: calc(12px + var(--b)); display: flex; gap: 18px; align-items: center; }
@@ -44,12 +45,23 @@ kbd { font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; d
   #gas, #brake { width: 82px; padding: 8px; font-size: 15px; bottom: calc(18px + var(--b)); box-shadow: inset 0 0 0 2px #fff; } #gas { height: 128px; right: calc(14px + var(--r)); background: var(--sign); } #brake { height: 96px; right: calc(106px + var(--r)); background: var(--red); }
   #honk { right: calc(14px + var(--r)); bottom: calc(158px + var(--b)); width: 82px; box-shadow: inset 0 0 0 2px #fff; } .down { filter: brightness(1.35); }
   #hitch { right: calc(106px + var(--r)); bottom: calc(126px + var(--b)); width: 82px; padding: 8px; font-size: 15px; box-shadow: inset 0 0 0 2px #fff; }
-  #dash { bottom: auto; top: calc(92px + var(--t)); gap: 12px; padding: 10px 14px; } #truck { width: 84px; } #tip { bottom: calc(222px + var(--b)); }
 }
 @media (max-width: 760px) { #brief { top: calc(92px + var(--t)); max-width: calc(100% - 24px); } }
-@media (pointer: coarse) { #mate { display: none; } }
 @media (max-width: 480px) { #info { max-width: calc(100% - 118px); } #info strong { font-size: 15px; line-height: 1.25; } }
-@media (max-width: 760px) and (pointer: coarse) { #brief { top: calc(164px + var(--t)); } }
+@media (pointer: coarse) { /* phones and tablets: small plates in one column, so the yard stays in view */
+  #hud .sign { padding: 6px 10px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--sign), inset 0 0 0 2.5px #fff, 0 2px 0 rgba(20, 18, 44, .35); }
+  #plates { position: absolute; left: calc(8px + var(--l)); top: calc(8px + var(--t)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; justify-items: start; width: min(440px, calc(100% - 16px - var(--l) - var(--r))); }
+  #info, #dash, #brief { position: static; translate: none; max-width: 100%; } #info { font-size: 12px; line-height: 1.3; max-width: calc(100% - 84px); } #brief { font-size: 15px; font-weight: 600; line-height: 1.2; } /* same letters as the pedals */ #info strong { font-size: 12px; line-height: 1.25; } #clock { font-size: 14px; } #mate { display: none; }
+  #dash { gap: 8px; font-size: 11px; } #gear { font-size: 14px; width: 22px; border-radius: 4px; padding-top: 1px; } #kmh { font-size: 16px; } #truck { width: 66px; } #truck i { height: 4px; }
+  #stop, #zoomin, #zoomout { right: calc(8px + var(--r)); min-height: 40px; } #stop { top: calc(8px + var(--t)); font-size: 13px; }
+  #zoomin, #zoomout { width: 40px; padding: 0; font-size: 22px; line-height: 1; background: var(--sign); box-shadow: inset 0 0 0 1.5px var(--sign), inset 0 0 0 2.5px #fff; } #zoomin { bottom: calc(322px + var(--b)); } #zoomout { bottom: calc(276px + var(--b)); } #pads :disabled { opacity: .45; }
+  #tip { bottom: calc(222px + var(--b)); font-size: 14px; padding: 6px 12px 5px; }
+}
+@media (pointer: coarse) and (max-width: 360px) { #wheel { width: 112px; height: 112px; } }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { /* a phone on its side: zoom next to Pause, tips between the wheel and the pedals */
+  #zoomin, #zoomout { top: calc(8px + var(--t)); bottom: auto; } #zoomin { right: calc(82px + var(--r)); } #zoomout { right: calc(128px + var(--r)); } #plates { grid-template-columns: auto auto; justify-content: start; align-items: start; width: calc(100% - 190px - var(--l) - var(--r)); } #info { max-width: 100%; } #brief { grid-column: 1 / -1; max-width: 440px; }
+  #tip { bottom: calc(18px + var(--b)); left: calc(50% - 22px); max-width: calc(100% - 380px); }
+}
 
 .veil { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(20, 18, 44, .45); overflow: auto; }
 .veil > div { width: min(360px, 100%); display: grid; gap: 10px; padding: 26px; } h2 { font-size: 34px; line-height: 1.1; font-weight: 800; text-align: center; }

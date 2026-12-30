@@ -110,7 +110,7 @@
   // ---- one run of a level
   function begin(i, clean, state) { // carries on from the last delivered trailer unless clean
     const L = Levels[i], t = S.spawn(L);
-    g = { i, L, t, world: buildLevel(L, S), cars: makeCars(L, t), time: 0, dmg: 0, hits: 0, cones: 0, hold: 0, st: null, marks: [], puffs: [], load: 0, drops: [], colour: L.loads?.[0].colour, cool: 0, moved: false };
+    g = { i, L, t, world: buildLevel(L, S), cars: makeCars(L, t), time: 0, dmg: 0, hits: 0, cones: 0, hold: 0, st: null, marks: [], tracks: [], life: 0, puffs: [], load: 0, drops: [], colour: L.loads?.[0].colour || (S.RIGS[L.rig].trailer ? Render.loads[Math.random() * Render.loads.length | 0] : undefined), cool: 0, moved: false };
     cam.x = L.bay.x; cam.y = L.bay.y; // glide from the bay to the truck
     mode = 'play'; keys.clear(); show(null); $('hud').hidden = false; $('pads').hidden = false; $('hitch').hidden = !hitchable();
     const r = state || (!clean && saved(i));
@@ -169,6 +169,14 @@
       const x = t.x - Math.sin(t.a) * s * 1.05, y = t.y + Math.cos(t.a) * s * 1.05, d = t.v * dt;
       g.marks.push([x, y, x - Math.cos(t.a) * d, y - Math.sin(t.a) * d, .3]);
     }
+    // Tyre tracks: a short piece for every half metre driven, behind the tractor and the trailer.
+    const wheels = [[t.x, t.y, t.a]]; if (S.RIGS[t.rig].trailer && !t.loose) { const D = S.RIGS[t.rig].trailer.D; wheels.push([t.x - Math.cos(t.ta) * D, t.y - Math.sin(t.ta) * D, t.ta]); }
+    const old = g.wheels, gone = old ? Math.hypot(t.x - old[0][0], t.y - old[0][1]) : 9;
+    if (gone > .5) {
+      if (gone < 3) wheels.forEach((w, i) => { const o = old[i]; if (o) for (const s of [-1.05, 1.05]) g.tracks.push([o[0] - Math.sin(o[2]) * s, o[1] + Math.cos(o[2]) * s, w[0] - Math.sin(w[2]) * s, w[1] + Math.cos(w[2]) * s]); });
+      g.wheels = wheels; if (g.tracks.length > 900) g.tracks.splice(0, 60);
+    }
+    if (!calm) g.life += dt; // the traffic outside
     if (g.marks.length > 500) g.marks.splice(0, 50);
     if (!calm && g.inp?.throttle && Math.random() < dt * 9) g.puffs.push({ x: t.x + Math.cos(t.a) * 2 - Math.sin(t.a) * 1.2, y: t.y + Math.sin(t.a) * 2 + Math.cos(t.a) * 1.2, k: 1 });
     for (const p of g.puffs) { p.k -= dt * 1.1; p.x += dt * .8; p.y -= dt * .5; } g.puffs = g.puffs.filter(p => p.k > 0);
@@ -262,9 +270,10 @@
     $('kmh').textContent = kmh; $('gear').textContent = gear; $('clock').textContent = mmss(g.time); $('par').textContent = `par ${mmss(g.L.par)}`; $('clock').classList.toggle('late', g.time > g.L.par);
     $('health').style.width = `${100 - g.dmg}%`; $('cond').textContent = `${Math.round(100 - g.dmg)}%`; $('tip').textContent = tip; $('tip').hidden = !tip; if (g.time > 6) $('brief').hidden = true;
   }
+  const touchy = matchMedia('(pointer: coarse)'); // there the zoom buttons stand at the right edge
   function pointer(scale) { // arrow at the screen edge when the bay is out of view
     const el = $('arrow'), W = innerWidth, H = innerHeight, b = target(), x = (b.x - cam.x) * scale, y = (b.y - cam.y) * scale;
-    const mx = W / 2 - 46, my = H / 2 - 120, k = Math.max(Math.abs(x) / mx, Math.abs(y) / my); el.hidden = k < 1; if (k < 1) return;
+    const mx = W / 2 - (touchy.matches ? 80 : 46), my = H / 2 - 120, k = Math.max(Math.abs(x) / mx, Math.abs(y) / my); el.hidden = k < 1; if (k < 1) return;
     el.style.transform = `translate(${W / 2 + x / k}px,${H / 2 + y / k}px)`; el.firstElementChild.style.transform = `rotate(${Math.atan2(y, x)}rad)`;
     el.lastElementChild.textContent = `${Math.round(Math.hypot(b.x - g.t.x, b.y - g.t.y))} m`;
   }
@@ -279,7 +288,7 @@
     const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     if (mode === 'menu') {
-      if (!calm) demo.time += dt; const z = H * .5 / 31; Sound.engine(0, 0, false);
+      if (!calm) demo.life = demo.time += dt; const z = H * .5 / 31; Sound.engine(0, 0, false);
       Render.frame(cv, demo, { x: 41 + (calm ? 0 : Math.sin(demo.time * .15) * 1.500), y: 23.5, z, fy: .25 }); return;
     }
     if (mode === 'play') {
@@ -301,7 +310,8 @@
   // ---- controls
   const setMute = v => { save.mute = v; Sound.set(!v); store(); $('mute').textContent = v ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', !v); };
   const setGuide = v => { save.guide = v; store(); $('guide').textContent = v ? 'Reversing lines on' : 'Reversing lines off'; $('guide').setAttribute('aria-pressed', v); };
-  const zoom = k => { save.zoom = S.clamp(save.zoom * k, .55, 1.8); store(); };
+  const zoomEnds = () => { $('zoomin').disabled = save.zoom >= 1.8; $('zoomout').disabled = save.zoom <= .55; };
+  const zoom = k => { save.zoom = S.clamp(save.zoom * k, .55, 1.8); zoomEnds(); store(); };
   addEventListener('keydown', e => {
     Sound.start(); if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'KeyM' && !e.repeat) return setMute(!save.mute);
@@ -332,6 +342,7 @@
     w.addEventListener('pointermove', e => { if (from === null) return; const a = ang(e); set(turn + S.wrap(a - from)); from = a; });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) w.addEventListener(n, () => { from = null; set(0); });
   }
+  $('zoomin').onclick = () => zoom(1.2); $('zoomout').onclick = () => zoom(1 / 1.2); zoomEnds();
   $('honk').onclick = horn; $('hitch').onclick = hitch; $('stop').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   $('retry').onclick = $('again').onclick = () => begin(g.i); $('next').onclick = () => begin(g.i + 1);
   $('over').onclick = () => { // asks once more before throwing saved trailers away
